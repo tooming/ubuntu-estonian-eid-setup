@@ -26,6 +26,7 @@ if ! sudo modprobe vhci-hcd 2>/dev/null; then
 fi
 
 title "Plug in the pretend reader"
+# shellcheck disable=SC2024 # the log may belong to the normal user
 sudo python3 tests/integration/virtual_reader.py >/tmp/reader.log 2>&1 &
 for _ in $(seq 20); do [ -z "$(node)" ] || break; sleep 0.5; done
 [ -n "$(node)" ] || { cat /tmp/reader.log; problem "the pretend reader did not appear"; }
@@ -56,6 +57,7 @@ fi
 
 title "Uninstall"
 bash uninstall.sh --yes </dev/null || problem "uninstall.sh failed"
-[ ! -e /usr/bin/qdigidoc4 ] && [ ! -e "$RIA_LIST" ] || problem "something was left behind"
+[ ! -e /usr/bin/qdigidoc4 ] || problem "DigiDoc4 was left behind"
+[ ! -e "$RIA_LIST" ] || problem "RIA's software source was left behind"
 
 title "All good"
