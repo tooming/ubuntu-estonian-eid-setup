@@ -1,0 +1,35 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, to notice when Ubuntu or RIA changes something.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the scripts
+        run: |
+          command -v shellcheck || sudo apt-get install -y -q shellcheck
+          shellcheck -x install.sh verify.sh uninstall.sh tests/run.sh tests/integration/run.sh
+      - name: Check that RIA still uses the same signing key
+        run: |
+          wget -qO- https://installer.id.ee/media/install-scripts/install-open-eid.sh |
+            sed -n '/BEGIN PGP/,/END PGP/p' | sed 's/^RIA_KEY="""//' | diff - keys/ria-repository.asc
+      - name: Tests with fake commands
+        run: bash tests/run.sh
+      - name: Real installation with a pretend card reader
+        run: bash tests/integration/run.sh
