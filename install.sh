@@ -30,8 +30,11 @@ This computer is: $(dpkg --print-architecture)"
   ok "$(os_value PRETTY_NAME)"
 
   command -v sudo >/dev/null || die "The program 'sudo' is missing, so nothing can be installed."
-  info "Enter your computer password if asked. Nothing is shown while you type."
-  sudo -v || die "This user may not install software. Use an administrator account."
+  # "sudo -v" asks for a password even where the user needs none, so try without first.
+  if ! sudo -n true 2>/dev/null; then
+    info "Enter your computer password if asked. Nothing is shown while you type."
+    sudo -v || die "This user may not install software. Use an administrator account."
+  fi
   ok "You may install software"
 }
 
